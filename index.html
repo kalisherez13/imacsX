@@ -358,7 +358,7 @@
 <div class="topbar no-print">
   <div class="brand">
     <span class="tab">Imacs</span>
-    <h1>לו״ז ותדירות יומי <span style="font-size:11px;opacity:.6;font-weight:400;">build 40</span></h1>
+    <h1>לו״ז ותדירות יומי <span style="font-size:11px;opacity:.6;font-weight:400;">build 41</span></h1>
   </div>
   <div class="datectrl">
     <button id="prevDay" title="יום קודם">›</button>
@@ -1491,9 +1491,15 @@ window.addEventListener('unhandledrejection', function(e){
             const ab = blockLine.find(i=>/^['׳’`]?תד['׳’`]?$/.test(i.str));
             if(ab) hdr['תדירות'] = ab.x+ab.w/2;
           }
+          if(hdr['תדירות']===undefined){
+            // narrow column: the header wraps into "תדירו" / "ת" on two lines slightly off the header baseline
+            const wr = items.find(i=>/^תדירו$/.test(i.str) && Math.abs(i.y-yh)<=10 && blockOf(i)===k);
+            if(wr) hdr['תדירות'] = wr.x+wr.w/2;
+          }
           if(hdr['תדירות']===undefined || hdr['מטופל']===undefined) continue;
           // title: "מטפל: NAME (N תקינים לא מוצגים)"
-          const title = items.filter(i=>i.y>yh+3 && i.y<yh+25 && blockOf(i)===k)
+          const tl = items.find(i=>i.str.startsWith('מטפל:') && i.y>yh+3 && i.y<yh+25 && blockOf(i)===k);
+          const title = items.filter(i=>tl && Math.abs(i.y-tl.y)<=3 && blockOf(i)===k)
                              .sort((a,b)=>b.x-a.x).map(i=>i.str).join(' ');
           if(!/מטפל:/.test(title)) continue;
           const tname = title.replace(/^.*?מטפל:\s*/,'').replace(/\s*[()].*$/,'').replace(/\s+/g,' ').trim();
@@ -1508,7 +1514,7 @@ window.addEventListener('unhandledrejection', function(e){
           // patient column: everything to the right of the "תדירות" column except the marker column
           // newer reports add a "קוד" column (1*, 2●, 1■ …) between the marker and the patient name
           const cCode = hdr['קוד'];
-          const patItems = cells.filter(i=>!/^[*$]+$/.test(i.str) && (i.x+i.w) > cFreq+10 && (cCode===undefined || (i.x+i.w/2) < cCode-6));
+          const patItems = cells.filter(i=>!/^[*$]+$/.test(i.str) && (i.x+i.w) > cFreq+10 && (cCode===undefined || ((i.x+i.w/2) < cCode-6 && !/^(?:R|[*■●]\s*\d?|\d\s*[*■●])$/.test(i.str))));
           const lines=[];
           patItems.slice().sort((a,b)=>b.y-a.y).forEach(it=>{
             const ln = lines.find(l=>Math.abs(l.y-it.y)<=2);
