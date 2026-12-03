@@ -358,7 +358,7 @@
 <div class="topbar no-print">
   <div class="brand">
     <span class="tab">Imacs</span>
-    <h1>לו״ז ותדירות יומי <span style="font-size:11px;opacity:.6;font-weight:400;">build 41</span></h1>
+    <h1>לו״ז ותדירות יומי <span style="font-size:11px;opacity:.6;font-weight:400;">build 42</span></h1>
   </div>
   <div class="datectrl">
     <button id="prevDay" title="יום קודם">›</button>
@@ -1496,6 +1496,14 @@ window.addEventListener('unhandledrejection', function(e){
             const wr = items.find(i=>/^תדירו$/.test(i.str) && Math.abs(i.y-yh)<=10 && blockOf(i)===k);
             if(wr) hdr['תדירות'] = wr.x+wr.w/2;
           }
+          if(hdr['תדירות']===undefined && hdr['ריקול']!==undefined && hdr['מטופל']!==undefined){
+            // last resort: the frequency column is where the single digits between "מטופל" and "ריקול" sit
+            const cnt = new Map();
+            items.filter(i=>/^\d$/.test(i.str) && blockOf(i)===k && i.y<yh-3 && (i.x+i.w/2)>hdr['ריקול']+5 && (i.x+i.w/2)<hdr['מטופל']-5)
+                 .forEach(i=>{ const key=Math.round(i.x+i.w/2); cnt.set(key,(cnt.get(key)||0)+1); });
+            let bestK=null,bestN=0; cnt.forEach((n,key)=>{ if(n>bestN){bestN=n;bestK=key;} });
+            if(bestK!==null) hdr['תדירות']=bestK;
+          }
           if(hdr['תדירות']===undefined || hdr['מטופל']===undefined) continue;
           // title: "מטפל: NAME (N תקינים לא מוצגים)"
           const tl = items.find(i=>i.str.startsWith('מטפל:') && i.y>yh+3 && i.y<yh+25 && blockOf(i)===k);
@@ -1577,7 +1585,14 @@ window.addEventListener('unhandledrejection', function(e){
         }
       });
     });
-    if(!tables) return null;
+    if(!tables){
+      if(pages.some(p=>p.some(i=>i.str.indexOf('לפי מטפל')>=0))){
+        const seen = [];
+        pages.forEach(p=>p.forEach(i=>{ if(i.str.startsWith('מטפל:') && seen.length<3) seen.push(i.str); }));
+        throw new Error('זיהיתי דוח סוף יום "לפי מטפל" אבל לא הצלחתי לזהות את הטבלאות (build 42). נמצאו כותרות: '+(seen.join(' | ')||'אין'));
+      }
+      return null;
+    }
     const columns = Array.from(colsMap.entries()).filter(([,m])=>m.size).map(([therapist,m])=>({
       therapist, patients:Array.from(m.entries()).map(([name,v])=>({name, recommended:v.rec, balance:v.bal}))
     }));
